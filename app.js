@@ -5,6 +5,7 @@ const commanderSuggestions = document.querySelector("#commander-suggestions");
 const commanderSearchMessage = document.querySelector("#commander-search-message");
 const commanderSearchStatus = document.querySelector("#commander-search-status");
 const colorInput = document.querySelector("#color-combination");
+const inclusionCutoffInput = document.querySelector("#inclusion-cutoff");
 const analyzeButton = document.querySelector("#analyze-button");
 const listCount = document.querySelector("#list-count");
 const resultsSection = document.querySelector("#results-section");
@@ -21,7 +22,7 @@ const EDHREC_INCLUSION_TOOLTIP =
 const COLOR_INCLUSION_TOOLTIP =
   "Nesta coluna, a porcentagem é decks EDHREC dessa identidade de cor com a carta ÷ total de decks EDHREC dessa identidade.";
 const COMMANDER_SEARCH_DELAY = 300;
-const MIN_COMMANDER_QUERY_LENGTH = 2;
+const MIN_COMMANDER_QUERY_LENGTH = 3;
 const MAX_COMMANDER_SUGGESTIONS = 8;
 const COLOR_IDENTITY_SLUGS = new Map([
   ["", "colorless"],
@@ -64,6 +65,7 @@ let activeCommanderSuggestion = -1;
 let visibleCommanderSuggestions = [];
 let displayedRows = [];
 let displayedColorDeckTotal = null;
+let inclusionCutoffPercent = null;
 let currentSortKey = "overall";
 let currentSortDirection = "desc";
 
@@ -168,6 +170,11 @@ function formatRate(used, available) {
   return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format((used / available) * 100)}%`;
 }
 
+function getInclusionPercent(used, available) {
+  if (!Number.isFinite(used) || !Number.isFinite(available) || available <= 0) return null;
+  return (used / available) * 100;
+}
+
 function makeMetric(
   primary,
   secondary,
@@ -264,32 +271,55 @@ function renderSortedResults() {
     const commanderUnavailableTitle = row.commanderPageLoaded
       ? "A carta não aparece nas listas de recomendações retornadas para este comandante; isso não significa zero decks."
       : "";
-    tableRow.append(makeMetric(
+    const commanderCell = makeMetric(
       commanderView?.num_decks,
       commanderSecondary,
       commanderUnavailableLabel,
       commanderUnavailableTitle,
       EDHREC_INCLUSION_TOOLTIP,
-    ));
+    );
+    const commanderInclusion = getInclusionPercent(
+      commanderView?.num_decks,
+      commanderView?.potential_decks,
+    );
+    if (commanderInclusion !== null && commanderInclusion > inclusionCutoffPercent) {
+      commanderCell.classList.add("metric-over-cutoff");
+    }
+    tableRow.append(commanderCell);
 
     const colorCount = row.colorView?.num_decks ?? row.colorCount;
     const colorSecondary = colorViewSecondary(displayedColorDeckTotal, colorCount);
-    tableRow.append(makeMetric(
+    const colorCell = makeMetric(
       colorCount,
       colorSecondary,
       "Sem dado",
       "",
       COLOR_INCLUSION_TOOLTIP,
-    ));
+    );
+    const colorInclusion = getInclusionPercent(colorCount, displayedColorDeckTotal);
+    if (colorInclusion !== null && colorInclusion > inclusionCutoffPercent) {
+      colorCell.classList.add("metric-over-cutoff");
+    }
+    tableRow.append(colorCell);
 
     const overallRate = formatRate(row.stats?.num_decks, row.stats?.potential_decks);
-    tableRow.append(makeMetric(
+    const overallCell = makeMetric(
       row.stats?.num_decks,
       row.stats ? `${overallRate ?? "—"} de ${formatNumber(row.stats.potential_decks)} decks` : null,
       "Sem dado",
       "",
       EDHREC_INCLUSION_TOOLTIP,
-    ));
+    );
+    const overallInclusion = getInclusionPercent(row.stats?.num_decks, row.stats?.potential_decks);
+    if (overallInclusion !== null && overallInclusion > inclusionCutoffPercent) {
+      overallCell.classList.add("metric-over-cutoff");
+    }
+    if (commanderCell.classList.contains("metric-over-cutoff")
+      || colorCell.classList.contains("metric-over-cutoff")
+      || overallCell.classList.contains("metric-over-cutoff")) {
+      tableRow.classList.add("over-cutoff");
+    }
+    tableRow.append(overallCell);
     resultsBody.append(tableRow);
   }
 }
@@ -319,19 +349,27 @@ function handleSortClick(sortKey) {
   renderSortedResults();
 }
 
-function displayResults(rows, commanderName, colorName, colorDeckTotal, errors) {
+function displayResults(rows, commanderName, colorName, colorDeckTotal, errors, cutoffPercent) {
   displayedRows = rows;
   displayedColorDeckTotal = colorDeckTotal;
+  inclusionCutoffPercent = cutoffPercent;
   currentSortKey = "overall";
   currentSortDirection = "desc";
   updateSortIndicators();
   renderSortedResults();
 
+  const markedCount = [...resultsBody.children]
+    .filter((row) => row.classList.contains("over-cutoff"))
+    .length;
+  const passedCount = rows.length - markedCount;
+  const passedRate = formatRate(passedCount, rows.length) ?? "—";
+  const cutoffSummary =
+    `${passedRate} das cartas analisadas passaram no corte (${formatNumber(passedCount)} de ${formatNumber(rows.length)} sem marcação).`;
   resultsSummary.textContent = `${rows.length} ${rows.length === 1 ? "carta" : "cartas"} · ${commanderName} · ${colorName}`;
   statusMessage.classList.toggle("error", errors.length > 0);
   statusMessage.textContent = errors.length
-    ? errors.join(" ")
-    : "Consulta concluída. Na combinação, o percentual usa o total de decks daquela identidade de cor.";
+    ? `${errors.join(" ")} ${cutoffSummary}`
+    : cutoffSummary;
   resultsSection.hidden = false;
 }
 
@@ -341,7 +379,7 @@ function colorViewSecondary(colorDeckTotal, count) {
   return `${formatRate(count, colorDeckTotal) ?? "—"} de ${formatNumber(colorDeckTotal)} decks`;
 }
 
-async function analyzeCards(names, commanderName, colorSlug, colorName) {
+async function analyzeCards(names, commanderName, colorSlug, colorName, cutoffPercent) {
   const errors = [];
   let commanderPage = null;
   let colorPage = null;
@@ -391,7 +429,14 @@ async function analyzeCards(names, commanderName, colorSlug, colorName) {
     }
   });
 
-  displayResults(rows, commanderName, colorName, getColorDeckTotal(colorPage, colorSlug), errors);
+  displayResults(
+    rows,
+    commanderName,
+    colorName,
+    getColorDeckTotal(colorPage, colorSlug),
+    errors,
+    cutoffPercent,
+  );
 }
 
 function updateListCount() {
@@ -564,10 +609,19 @@ form.addEventListener("submit", async (event) => {
   const commanderName = commanderInput.value.trim();
   const colorSlug = colorInput.value;
   const colorName = colorInput.selectedOptions[0]?.textContent ?? colorSlug;
+  const cutoffValue = inclusionCutoffInput.value.trim();
+  const cutoffPercent = cutoffValue ? Number(cutoffValue) : NaN;
 
   if (names.length === 0) {
     statusMessage.classList.add("error");
     statusMessage.textContent = "Adicione pelo menos uma carta que não seja um terreno básico.";
+    resultsSection.hidden = false;
+    statusMessage.hidden = false;
+    return;
+  }
+  if (!Number.isFinite(cutoffPercent) || cutoffPercent < 0 || cutoffPercent > 100) {
+    statusMessage.classList.add("error");
+    statusMessage.textContent = "Informe uma porcentagem de corte entre 0 e 100.";
     resultsSection.hidden = false;
     statusMessage.hidden = false;
     return;
@@ -589,7 +643,7 @@ form.addEventListener("submit", async (event) => {
   resultsBody.replaceChildren();
 
   try {
-    await analyzeCards(names, commanderName, colorSlug, colorName);
+    await analyzeCards(names, commanderName, colorSlug, colorName, cutoffPercent);
   } catch (error) {
     statusMessage.classList.add("error");
     statusMessage.textContent = error instanceof Error ? error.message : "A análise falhou.";

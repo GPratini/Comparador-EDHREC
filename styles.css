@@ -421,6 +421,10 @@ td {
   white-space: nowrap;
 }
 
+tr.over-cutoff {
+  background: rgba(130, 35, 35, 0.2);
+}
+
 .card-name {
   display: flex;
   align-items: center;
@@ -456,6 +460,11 @@ td {
 
 .metric-sub[title] {
   cursor: help;
+}
+
+.metric-over-cutoff .metric-value,
+.metric-over-cutoff .metric-sub {
+  color: #ff8585;
 }
 
 .metric-unavailable {

@@ -17,7 +17,7 @@ Abra `http://localhost:3000`. Para escolher outra porta, defina `PORT` antes de 
 
 ## Usar
 
-Digite pelo menos duas letras no campo de comandante e escolha uma das sugestões. A identidade de cores correspondente será selecionada automaticamente; um nome digitado exatamente também atualiza as cores quando encontrado. A combinação continua editável. Depois, cole até 100 cartas, uma por linha. As sugestões usam a busca de comandantes do Scryfall; linhas com quantidade no início (por exemplo, `1 Sol Ring` ou `1x Sol Ring`) também são aceitas. Plains, Island, Swamp, Mountain e Forest são ignorados tanto no contador quanto nas consultas.
+Digite pelo menos três letras no campo de comandante e escolha uma das sugestões. A identidade de cores correspondente será selecionada automaticamente; um nome digitado exatamente também atualiza as cores quando encontrado. A combinação continua editável. Informe também a porcentagem de corte entre 0 e 100 antes de analisar. Cartas cuja inclusão ultrapasse esse valor em qualquer métrica ficam com a linha avermelhada e a métrica correspondente em vermelho. Depois, cole até 100 cartas, uma por linha. As sugestões usam a busca de comandantes do Scryfall; linhas com quantidade no início (por exemplo, `1 Sol Ring` ou `1x Sol Ring`) também são aceitas. Plains, Island, Swamp, Mountain e Forest são ignorados tanto no contador quanto nas consultas.
 
 Os resultados mostram:
 

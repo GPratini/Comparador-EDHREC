@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101712">
     <meta name="description" content="Compare a popularidade das suas cartas de Commander com os dados do EDHREC.">
+    <link rel="icon" href="133px-Cardback_yellow.jpg" />
     <title>DeckScope — Popularidade no Commander</title>
     <link rel="preconnect" href="https://card-images.edhrec.com">
     <link rel="stylesheet" href="/styles.css">
@@ -86,12 +87,18 @@
               </select>
               <span class="field-hint">Preenchida pela identidade do comandante; você pode alterar manualmente.</span>
             </label>
+
+            <label class="field">
+              <span class="field-label">PORCENTAGEM DE CORTE</span>
+              <input id="inclusion-cutoff" name="inclusionCutoff" type="number" min="0" max="100" step="0.1" placeholder="Ex.: 10" required>
+              <span class="field-hint">Destaque cartas acima deste percentual em qualquer métrica (0–100%).</span>
+            </label>
           </div>
 
           <label class="field list-field" for="card-list">
             <span class="field-label">CARTAS <span class="optional-note">UMA POR LINHA</span></span>
             <textarea id="card-list" name="cards" rows="8" placeholder="Sol Ring&#10;Arcane Signet&#10;Swords to Plowshares" required></textarea>
-            <span class="field-hint">Aceita listas com quantidade, como “1 Sol Ring” ou “1x Sol Ring”. Plains, Island, Swamp, Mountain e Forest são ignorados automaticamente.</span>
+            <span class="field-hint">Aceita listas com ou sem quantidade, como “1 Sol Ring”, “1x Sol Ring” ou “Sol Ring”. Terrenos basicos são ignorados automaticamente.</span>
           </label>
 
           <div class="form-footer">
