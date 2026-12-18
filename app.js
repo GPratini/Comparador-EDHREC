@@ -115,10 +115,22 @@ function findCardView(page, name) {
 }
 
 async function fetchEdhrec(path) {
-  const response = await fetch(`/api/edhrec?path=${encodeURIComponent(path)}`);
+  const isGitHubPages = window.location.hostname.endsWith(".github.io");
+  const response = isGitHubPages
+    ? await fetch(`https://json.edhrec.com/${path}`, {
+        headers: { Accept: "application/json" },
+      })
+    : await fetch(`/api/edhrec?path=${encodeURIComponent(path)}`);
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(payload?.error ?? `O EDHREC respondeu com erro (${response.status}).`);
+    throw new Error(
+      payload?.error ??
+        `O EDHREC respondeu com erro (${response.status}).${
+          isGitHubPages
+            ? " O GitHub Pages não pode executar o servidor de encaminhamento local."
+            : ""
+        }`,
+    );
   }
   if (!payload || typeof payload !== "object") {
     throw new Error("A resposta do EDHREC não contém dados válidos.");
@@ -534,12 +546,46 @@ async function searchCommanders(query, sequence) {
   commanderSearchStatus.textContent = "Buscando comandantes…";
 
   try {
-    const response = await fetch(`/api/commanders?query=${encodeURIComponent(query)}`, {
-      signal: controller.signal,
-    });
-    const payload = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(payload?.error ?? `A busca respondeu com erro (${response.status}).`);
+    const isGitHubPages = window.location.hostname.endsWith(".github.io");
+    let payload;
+    if (isGitHubPages) {
+      const normalizedQuery = normalizeName(query);
+      const searchPrefix = normalizedQuery.replaceAll("-", "[^a-z0-9]*");
+      const searchUrl = new URL("https://api.scryfall.com/cards/search");
+      searchUrl.searchParams.set("q", `is:commander name:/^${searchPrefix}/`);
+      searchUrl.searchParams.set("order", "name");
+      searchUrl.searchParams.set("unique", "cards");
+      const response = await fetch(searchUrl, {
+        signal: controller.signal,
+        headers: {
+          Accept: "application/json",
+        },
+      });
+      payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(payload?.details ?? `A busca respondeu com erro (${response.status}).`);
+      }
+      const suggestions = (payload?.data ?? [])
+        .map((card) => card.name)
+        .filter((name) => typeof name === "string")
+        .filter((name) => normalizeName(name).startsWith(normalizedQuery))
+        .slice(0, 8)
+        .map((name) => {
+          const card = payload.data.find((item) => item.name === name);
+          return {
+            name,
+            colorIdentity: Array.isArray(card?.color_identity) ? card.color_identity : null,
+          };
+        });
+      payload = { suggestions };
+    } else {
+      const response = await fetch(`/api/commanders?query=${encodeURIComponent(query)}`, {
+        signal: controller.signal,
+      });
+      payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(payload?.error ?? `A busca respondeu com erro (${response.status}).`);
+      }
     }
     if (sequence !== commanderSearchSequence) return;
     showCommanderSuggestions(payload?.suggestions ?? []);

@@ -2,6 +2,12 @@
 
 Aplicação web simples para comparar cartas de Commander com os dados públicos do EDHREC.
 
+## Publicação no GitHub Pages
+
+Este repositório inclui um workflow de implantação em `.github/workflows/pages.yml`.
+
+As páginas estáticas podem ser publicadas diretamente pelo GitHub Actions, mas o formulário também depende do encaminhamento da API EDHREC. Em produção no GitHub Pages, o navegador tenta consultar `json.edhrec.com`; a disponibilidade pode depender das regras CORS desse serviço. Para funcionar sem essa limitação, hospede `server.mjs` em um provedor Node.js e aponte o cliente para uma API intermediária compatível.
+
 ## Requisitos
 
 - Node.js 20 ou mais recente.
