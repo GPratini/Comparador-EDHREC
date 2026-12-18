@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101712">
+    <meta name="description" content="Compare a popularidade das suas cartas de Commander com os dados do EDHREC.">
+    <title>DeckScope — Popularidade no Commander</title>
+    <link rel="preconnect" href="https://card-images.edhrec.com">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DeckScope início">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span>deckscope<span class="brand-dot">.</span></span>
+      </a>
+      <span class="source-label"><span class="live-dot"></span> DADOS EDHREC</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">COMMANDER · CARD INSIGHTS</p>
+        <h1>Conheça o lugar<br>de cada carta <span>no meta.</span></h1>
+        <p class="intro-copy">Compare as cartas da sua lista com decks reais de Commander. Sem achismos, só dados da comunidade.</p>
+      </section>
+
+      <section class="workspace" aria-labelledby="form-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">01 / SUA LISTA</p>
+            <h2 id="form-title">Monte sua análise</h2>
+          </div>
+          <span class="limit-badge">ATÉ 100 CARTAS</span>
+        </div>
+
+        <form id="analysis-form">
+          <div class="context-grid">
+            <label class="field commander-field">
+              <span class="field-label">COMANDANTE</span>
+              <div class="commander-autocomplete">
+                <input id="commander" name="commander" type="text" placeholder="Ex.: Atraxa, Praetors' Voice" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="commander-suggestions" required>
+                <ul id="commander-suggestions" class="commander-suggestions" role="listbox" aria-label="Sugestões de comandantes" hidden></ul>
+              </div>
+              <span class="field-hint">Digite pelo menos 3 letras para ver sugestões de comandantes legais via Scryfall.</span>
+              <span id="commander-search-message" class="commander-search-message" hidden></span>
+              <span id="commander-search-status" class="sr-only" aria-live="polite"></span>
+            </label>
+
+            <label class="field">
+              <span class="field-label">COMBINAÇÃO DE CORES</span>
+              <select id="color-combination" name="colorCombination" required>
+                <option value="five-color">Cinco cores</option>
+                <option value="colorless">Incolor</option>
+                <option value="mono-white">Branco</option>
+                <option value="mono-blue">Azul</option>
+                <option value="mono-black">Preto</option>
+                <option value="mono-red">Vermelho</option>
+                <option value="mono-green">Verde</option>
+                <option value="azorius">Azorius (WU)</option>
+                <option value="dimir">Dimir (UB)</option>
+                <option value="rakdos">Rakdos (BR)</option>
+                <option value="gruul">Gruul (RG)</option>
+                <option value="selesnya">Selesnya (GW)</option>
+                <option value="orzhov">Orzhov (WB)</option>
+                <option value="golgari">Golgari (BG)</option>
+                <option value="simic">Simic (GU)</option>
+                <option value="izzet">Izzet (UR)</option>
+                <option value="boros">Boros (RW)</option>
+                <option value="esper">Esper (WUB)</option>
+                <option value="grixis">Grixis (UBR)</option>
+                <option value="jund">Jund (BRG)</option>
+                <option value="naya">Naya (RGW)</option>
+                <option value="bant">Bant (GWU)</option>
+                <option value="abzan">Abzan (WBG)</option>
+                <option value="sultai">Sultai (BGU)</option>
+                <option value="mardu">Mardu (WBR)</option>
+                <option value="temur">Temur (GUR)</option>
+                <option value="jeskai">Jeskai (WUR)</option>
+                <option value="witch-maw">Witch-Maw (WBGU)</option>
+                <option value="yore-tiller">Yore-Tiller (WUBR)</option>
+                <option value="ink-treader">Ink-Treader (WURG)</option>
+                <option value="glint-eye">Glint-Eye (UBRG)</option>
+                <option value="dune-brood">Dune-Brood (WBRG)</option>
+              </select>
+              <span class="field-hint">Preenchida pela identidade do comandante; você pode alterar manualmente.</span>
+            </label>
+          </div>
+
+          <label class="field list-field" for="card-list">
+            <span class="field-label">CARTAS <span class="optional-note">UMA POR LINHA</span></span>
+            <textarea id="card-list" name="cards" rows="8" placeholder="Sol Ring&#10;Arcane Signet&#10;Swords to Plowshares" required></textarea>
+            <span class="field-hint">Aceita listas com quantidade, como “1 Sol Ring” ou “1x Sol Ring”. Plains, Island, Swamp, Mountain e Forest são ignorados automaticamente.</span>
+          </label>
+
+          <div class="form-footer">
+            <p id="list-count" class="list-count">0 cartas adicionadas</p>
+            <button id="analyze-button" class="primary-button" type="submit">
+              <span>Analisar cartas</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="results-section" class="results-section" aria-labelledby="results-title" hidden>
+        <div class="section-heading results-heading">
+          <div>
+            <p class="eyebrow">02 / RESULTADOS</p>
+            <h2 id="results-title">Popularidade das cartas</h2>
+          </div>
+          <span id="results-summary" class="results-summary"></span>
+        </div>
+        <div id="status-message" class="status-message" role="status" aria-live="polite" hidden></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">CARTA</th>
+                <th scope="col" class="sortable" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="commander">NO COMANDANTE <span class="sort-indicator" aria-hidden="true">↕</span></button>
+                </th>
+                <th scope="col" class="sortable" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="color">NA COMBINAÇÃO <span class="sort-indicator" aria-hidden="true">↕</span></button>
+                </th>
+                <th scope="col" class="sortable" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="overall">POPULARIDADE GERAL <span class="sort-indicator" aria-hidden="true">↕</span></button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Feito para quem monta decks com intenção.</span>
+      <span>Dados e recomendações por <a href="https://edhrec.com/" target="_blank" rel="noreferrer">EDHREC</a></span>
+    </footer>
+  </body>
+</html>
